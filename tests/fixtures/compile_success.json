@@ -1,0 +1,6 @@
+{
+  "name": "projects/example-project/locations/us-central1/repositories/example-repo/compilationResults/1111",
+  "releaseConfig": "projects/example-project/locations/us-central1/repositories/example-repo/releaseConfigs/daily",
+  "resolvedGitCommitSha": "0000000000000000000000000000000000000000",
+  "dataformCoreVersion": "3.0.0"
+}
