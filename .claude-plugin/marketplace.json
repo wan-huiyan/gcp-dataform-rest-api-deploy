@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "wan-huiyan-gcp-dataform-rest-api-deploy",
-  "description": "Single-plugin marketplace for gcp-dataform-rest-api-deploy — Deploy .sqlx files to Google Cloud Dataform via REST API without the CLI",
+  "description": "Check every release config before and after a Dataform change",
   "owner": {
     "name": "wan-huiyan"
   },
@@ -9,8 +9,8 @@
     {
       "name": "gcp-dataform-rest-api-deploy",
       "source": "./plugins/gcp-dataform-rest-api-deploy",
-      "description": "Deploy .sqlx files to Google Cloud Dataform via REST API without the CLI",
-      "version": "1.4.0"
+      "description": "Check every Dataform release config before and after a change, and deploy .sqlx files through the REST API",
+      "version": "1.5.0"
     }
   ]
 }

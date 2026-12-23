@@ -1,154 +1,91 @@
-# GCP Dataform REST API Deploy
-[![GitHub release](https://img.shields.io/github/v/release/wan-huiyan/gcp-dataform-rest-api-deploy)](https://github.com/wan-huiyan/gcp-dataform-rest-api-deploy/releases) [![Claude Code](https://img.shields.io/badge/Claude_Code-skill-orange)](https://claude.com/claude-code) [![license](https://img.shields.io/github/license/wan-huiyan/gcp-dataform-rest-api-deploy)](LICENSE) [![last commit](https://img.shields.io/github/last-commit/wan-huiyan/gcp-dataform-rest-api-deploy)](https://github.com/wan-huiyan/gcp-dataform-rest-api-deploy/commits)
+# Check every release config before and after a Dataform change
 
-Deploying Dataform `.sqlx` files via REST API requires base64-encoding, undocumented field names, and a polling loop — six places to get it wrong. This skill handles the full lifecycle without the Dataform CLI.
+[![GitHub release](https://img.shields.io/github/v/release/wan-huiyan/gcp-dataform-rest-api-deploy)](https://github.com/wan-huiyan/gcp-dataform-rest-api-deploy/releases) [![Claude Code](https://img.shields.io/badge/Claude_Code-skill-orange)](https://claude.com/claude-code) [![license](https://img.shields.io/github/license/wan-huiyan/gcp-dataform-rest-api-deploy)](LICENSE)
 
-## Quick Start
+For teams where several production release configs share one Dataform repository.
+One new or renamed `.sqlx` file can stop a release config you were not working on.
+This Claude Code skill compiles every release config before and after your change
+and says which ones you broke.
 
+It works beside Google's own tools. The
+[Dataform remote MCP server](https://docs.cloud.google.com/dataform/docs/use-dataform-mcp)
+can write, commit, push, compile and invoke; run this check around it.
+
+## The check
+
+A made-up repository with release configs `daily` and `weekly`, served by a local
+stand-in (`python3 examples/demo.py`, full output in
+[examples/demo-output.txt](examples/demo-output.txt)):
+
+```text
+$ dataform_gate.py compare before.json pre.json
+OK            daily
+BROKEN        weekly: 1 new compile error(s)
+              definitions/orders_summary.sqlx: Duplicate action name detected: orders_summary
+RESULT: this change broke at least one release config
 ```
-You: Deploy this new .sqlx model to Dataform and run it
-Claude: [writes file to workspace → commits → pushes → compiles → invokes → polls until SUCCEEDED]
-```
 
-Or use the documented bash patterns directly in CI/CD pipelines, Cloud Workflows, or deployment scripts.
+A failed call is never a pass. An error response, an empty body or a compile
+response with no result name exits 2, "could not check". Versions before 1.5.0 of
+this skill counted zero errors in an HTTP 401 body and printed PASSED.
 
-## Installation
+**Tested** on saved responses against a local stand-in (`npm test`). The HTTP 401
+response is a real one; the others are written from Google's public API
+description. It has **not** been run against a live Dataform repository.
 
-### Claude Code
+## Install
 
 ```bash
-# Plugin install (recommended)
 /plugin marketplace add wan-huiyan/gcp-dataform-rest-api-deploy
 /plugin install gcp-dataform-rest-api-deploy@wan-huiyan-gcp-dataform-rest-api-deploy
-
-# Git clone (always works)
-git clone https://github.com/wan-huiyan/gcp-dataform-rest-api-deploy.git ~/.claude/skills/gcp-dataform-rest-api-deploy
 ```
 
-### Cursor (2.4+)
+Or copy the skill folder:
 
 ```bash
-# Per-project rule (most reliable)
-mkdir -p .cursor/rules
-# Copy SKILL.md content into .cursor/rules/gcp-dataform-rest-api-deploy.mdc with alwaysApply: true
-
-# npx skills CLI
-npx skills add wan-huiyan/gcp-dataform-rest-api-deploy --global
-
-# Manual global install
-git clone https://github.com/wan-huiyan/gcp-dataform-rest-api-deploy.git ~/.cursor/skills/gcp-dataform-rest-api-deploy
+git clone --depth 1 https://github.com/wan-huiyan/gcp-dataform-rest-api-deploy.git /tmp/gcp-dataform-rest-api-deploy
+mkdir -p ~/.claude/skills && cp -R /tmp/gcp-dataform-rest-api-deploy/plugins/gcp-dataform-rest-api-deploy ~/.claude/skills/gcp-dataform-rest-api-deploy
 ```
 
-## What You Get
+For Cursor, copy the same folder to `~/.cursor/skills/gcp-dataform-rest-api-deploy`.
 
-- **Complete 6-step lifecycle**: writeFile → commit → push → compile → invoke → poll
-- **Failure diagnostics**: Action-level error extraction showing exact SQL errors
-- **6 documented gotchas** that cause silent failures or cryptic errors
-- **Cloud Workflows integration** notes for YAML-based orchestration
+## Use
 
-## The Problem
+Ask Claude:
 
-The Dataform REST API (`v1beta1`) has non-obvious patterns that cause frustrating failures:
-
-| What Goes Wrong | Symptom | Root Cause |
-|----------------|---------|------------|
-| 404 on API calls | `Not Found` on valid workspace | Colon-prefixed actions (`:writeFile`) get URL-encoded or appended wrong |
-| Commit fails | `Unknown name "fileOperations"` | Wrong field name — API uses `paths`, not `fileOperations` |
-| File write seems to fail | Empty `{}` response | That's actually success — empty response = OK |
-| Invocation runs wrong SQL | Old version executes | Forgot to push workspace before compiling |
-| Region mismatch | Various auth/not-found errors | Dataform region often differs from Cloud Run region |
-| Date parsing errors | `No matching signature for TIMESTAMP_SECONDS` | Column types in BQ don't match what you'd expect from field names |
-
-## How It Works
-
-| Step | API Endpoint | What It Does |
-|------|-------------|--------------|
-| 1. Write | `{workspace}:writeFile` | Upload base64-encoded `.sqlx` to workspace |
-| 2. Commit | `{workspace}:commit` | Commit with author, message, and file paths |
-| 3. Push | `{workspace}:push` | Push workspace changes to default branch |
-| 4. Compile | `{repo}/compilationResults` | Compile from release config |
-| 5. Invoke | `{repo}/workflowInvocations` | Run specific targets |
-| 6. Poll | `GET {invocation}` | Poll `state` until `SUCCEEDED` or `FAILED` |
-
-## Key Gotchas
-
-### 1. Colon-Prefixed Action Endpoints
 ```
-# WRONG — colon gets eaten or URL-encoded
-${BASE}/${WS_PATH}writeFile
-
-# RIGHT — colon is part of the path
-${BASE}/${WS_PATH}:writeFile
+Add this .sqlx model to Dataform and check that no release config breaks.
 ```
 
-### 2. Base64 Encoding Required
-`writeFile` expects `contents` as base64, not raw text:
+Or run the script in CI:
+
 ```bash
-ENCODED=$(base64 -i path/to/file.sqlx)
+GATE=plugins/gcp-dataform-rest-api-deploy/scripts/dataform_gate.py
+REPO=projects/PROJECT/locations/REGION/repositories/REPO
+python3 $GATE snapshot --repo $REPO --out before.json                 # before the change
+python3 $GATE snapshot --repo $REPO --workspace $REPO/workspaces/WS --out pre.json
+python3 $GATE compare before.json pre.json                            # before you push
+python3 $GATE snapshot --repo $REPO --out after.json
+python3 $GATE compare before.json after.json                          # after you push
 ```
 
-### 3. Commit Uses `paths`, Not `fileOperations`
-```json
-// WRONG
-{"fileOperations": {"definitions/model.sqlx": {"writeFile": {}}}}
+Exit 0 means nothing broke, 1 means something did, 2 means it could not check.
 
-// RIGHT
-{"paths": ["definitions/model.sqlx"], "author": {...}, "commitMessage": "..."}
-```
+## What else is in the skill
 
-### 4. Empty `{}` = Success
-`writeFile`, `commit`, and `push` all return empty `{}` on success. Don't treat it as an error.
+| File | Holds |
+|---|---|
+| [SKILL.md](plugins/gcp-dataform-rest-api-deploy/SKILL.md) | the check, step by step |
+| [references/rest-lifecycle.md](plugins/gcp-dataform-rest-api-deploy/references/rest-lifecycle.md) | write, commit, push, compile, invoke, wait through the REST API |
+| [references/gotchas.md](plugins/gcp-dataform-rest-api-deploy/references/gotchas.md) | 16 traps with their symptoms |
+| [references/recipes.md](plugins/gcp-dataform-rest-api-deploy/references/recipes.md) | atomic rename, rollback, drift-check follow-up |
 
-### 5. Dataform Region != Cloud Run Region
-Dataform repos are often in `europe-north1` while Cloud Run services are in `us-central1`. Always check your Dataform repo settings.
+## Limits
 
-### 6. Release Config Full Path Required
-```
-projects/{project}/locations/{region}/repositories/{repo}/releaseConfigs/{config}
-```
+- Uses the `v1beta1` API.
+- The before-you-push check compiles the workspace files. A release config pinned to
+  a tag, commit or other branch is only checked after the push.
+- A clean compile is not correct data. Query the tables after a run.
+- Python 3 and either `gcloud` or a token in `DATAFORM_TOKEN`.
 
-## Checking Failure Details
-
-When an invocation fails, get action-level errors:
-```bash
-curl -s -H "Authorization: Bearer $TOKEN" \
-  "${BASE}/${INVOCATION_NAME}:query" | python3 -c "
-import sys, json
-for action in json.load(sys.stdin).get('workflowInvocationActions', []):
-    print(f\"{action['target']['name']}: {action['state']}\")
-    if action.get('failureReason'):
-        print(f\"  Error: {action['failureReason']}\")
-"
-```
-
-## Limitations
-
-- Covers `v1beta1` API only — Google may change endpoints when GA
-- Polling is simple sleep-based; no exponential backoff
-- Does not handle Dataform workspace creation (assumes workspace exists)
-- Does not cover Dataform assertion verification post-invocation
-- Bash examples only — no Python SDK wrapper (yet)
-
-## Dependencies
-
-| Dependency | Required | Purpose |
-|-----------|----------|---------|
-| `gcloud` CLI | Yes | Authentication (`gcloud auth print-access-token`) |
-| `curl` | Yes | HTTP requests to Dataform API |
-| `base64` | Yes | Encoding file contents for writeFile |
-| `python3` | Yes | JSON parsing of API responses |
-| GCP project with Dataform | Yes | Target repository and workspace |
-
-## Version History
-
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0.0 | 2026-03-23 | Initial release — full lifecycle, 6 gotchas, failure diagnostics |
-
-## License
-
-MIT
-
----
-
-*Built with [Claude Code](https://claude.ai/claude-code)*
+History: [CHANGELOG.md](CHANGELOG.md). Licence: [MIT](LICENSE).

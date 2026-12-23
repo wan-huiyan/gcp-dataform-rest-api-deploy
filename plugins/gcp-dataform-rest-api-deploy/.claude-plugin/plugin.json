@@ -1,7 +1,7 @@
 {
   "name": "gcp-dataform-rest-api-deploy",
-  "description": "Deploy .sqlx files to Google Cloud Dataform via REST API — covers writeFile, commit, push, compile, invoke, and poll lifecycle with gotcha documentation",
-  "version": "1.4.0",
+  "description": "Check every Dataform release config before and after a change, and deploy .sqlx files through the REST API",
+  "version": "1.5.0",
   "author": {
     "name": "Huiyan Wan"
   },

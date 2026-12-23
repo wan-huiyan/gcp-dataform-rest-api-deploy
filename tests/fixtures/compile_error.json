@@ -1,0 +1,7 @@
+{
+  "name": "projects/example-project/locations/us-central1/repositories/example-repo/compilationResults/2222",
+  "releaseConfig": "projects/example-project/locations/us-central1/repositories/example-repo/releaseConfigs/weekly",
+  "compilationErrors": [
+    {"path": "definitions/orders_summary.sqlx", "message": "Duplicate action name detected: orders_summary"}
+  ]
+}
