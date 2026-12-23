@@ -1,0 +1,20 @@
+$ dataform_gate.py snapshot --out before.json
+PASS         daily
+PASS         weekly
+(exit 0)
+
+$ dataform_gate.py snapshot --workspace WS --out pre.json
+PASS         daily
+FAIL         weekly
+             Duplicate action name detected: orders_summary
+(exit 1)
+
+$ dataform_gate.py compare before.json pre.json
+OK            daily
+BROKEN        weekly: 1 new compile error(s)
+              Duplicate action name detected: orders_summary
+RESULT: this change broke at least one release config
+(exit 1)
+
+The check this repository shipped before 1.5.0, given a saved HTTP 401 response:
+  compile errors counted: 0  -> it printed PASSED
