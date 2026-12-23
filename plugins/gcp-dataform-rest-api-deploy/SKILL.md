@@ -109,4 +109,4 @@ result name.
 10. A `:pull` returns the latest `main`, which may hold work newer than the drift report you are fixing.
 
 Full detail and symptoms: [references/gotchas.md](references/gotchas.md).
-Atomic rename, rollback and drift-check recipes: [references/recipes.md](references/recipes.md).
+New release config, atomic rename, rollback and drift-check recipes: [references/recipes.md](references/recipes.md).

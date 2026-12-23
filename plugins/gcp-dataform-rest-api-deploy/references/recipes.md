@@ -19,6 +19,24 @@ python3 "$GATE" call GET "$REPO:readFile?commitSha=$SHA&path=definitions/old.sql
   > old.sqlx.bak
 ```
 
+## Add a release config for new files
+
+For a new model version with its own release config. First take `before.json`, then
+write, check and push the new files as in SKILL.md, steps 1 to 4. Then create the
+config, which reads Dataform's own `main`:
+
+```bash
+set -euo pipefail
+python3 "$GATE" call POST "$REPO/releaseConfigs?releaseConfigId=NEW_CONFIG" --expect name \
+  --data '{"gitCommitish": "main", "codeCompilationConfig": {}}'
+python3 "$GATE" snapshot --repo "$REPO" --out after.json || [ $? -eq 1 ]
+python3 "$GATE" compare before.json after.json
+```
+
+`compare` covers the old configs and the new one: it was not in `before.json`, so
+every compile error it has counts as new. If it fails, remove the new config and
+roll back the files, as below.
+
 ## Atomic rename (same target name)
 
 Writing the new file, pushing, then removing the old one leaves `main` broken in
