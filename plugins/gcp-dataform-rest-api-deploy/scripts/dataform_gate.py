@@ -19,6 +19,7 @@ The token is read from DATAFORM_TOKEN, or from `gcloud auth print-access-token`.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import subprocess
@@ -27,6 +28,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 
 API = "https://dataform.googleapis.com/v1beta1"
 OK, BROKEN, CANNOT_CHECK = 0, 1, 2
@@ -102,7 +104,7 @@ def request(method: str, path: str, data: dict | None = None, expect: str = "ok"
             status, body = resp.status, resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         status, body = exc.code, exc.read().decode("utf-8", "replace")
-    except (urllib.error.URLError, OSError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
         raise ApiError(f"request failed: {exc}")
     return parse_response(status, body, expect)
 
@@ -141,7 +143,9 @@ def compile_one(repo: str, config: dict, workspace: str | None) -> dict:
         result = request("POST", f"{repo}/compilationResults", body, expect="compilation")
     except ApiError as exc:
         return {"status": "cannot_check", "errors": [str(exc)]}
-    errors = [e.get("message", "(no message)") for e in result.get("compilationErrors", [])]
+    # The file is part of the error: the same message in a second file is a new error.
+    errors = [": ".join(filter(None, (e.get("path"), e.get("message", "(no message)"))))
+              for e in result.get("compilationErrors", [])]
     return {
         "status": "compile_error" if errors else "pass",
         "errors": errors,
@@ -198,7 +202,7 @@ def compare(before: dict, after: dict) -> tuple[int, list[str]]:
             fixed = was and was["status"] == "compile_error"
             lines.append(f"{'FIXED' if fixed else 'OK':<14}{name}")
             continue
-        added = [e for e in now["errors"] if not was or e not in was["errors"]]
+        added = list((Counter(now["errors"]) - Counter(was["errors"] if was else [])).elements())
         if added:
             broke = True
             lines.append(f"BROKEN        {name}: {len(added)} new compile error(s)")
@@ -302,6 +306,10 @@ def main(argv: list[str] | None = None) -> int:
         return CANNOT_CHECK
     except (OSError, ValueError) as exc:
         print(f"CANNOT CHECK  {exc}", file=sys.stderr)
+        return CANNOT_CHECK
+    except (AttributeError, KeyError, TypeError) as exc:
+        # A snapshot file or a response of the wrong shape. Exit 1 would mean "broken".
+        print(f"CANNOT CHECK  unexpected data: {exc!r}", file=sys.stderr)
         return CANNOT_CHECK
 
 

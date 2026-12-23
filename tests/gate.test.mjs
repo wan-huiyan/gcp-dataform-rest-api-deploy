@@ -168,6 +168,29 @@ describe("every release config, before and after", () => {
     assert.match(out, /ALREADY BROKEN weekly/);
   });
 
+  it("sees a known message that appears in one more file", async () => {
+    const errors = (...paths) =>
+      JSON.stringify({ name: "x", compilationErrors: paths.map((path) => ({ path, message: "Missing dependency: a" })) });
+    const only = (text) => (m, url) =>
+      url.includes("releaseConfigs?") ? [200, JSON.stringify({ releaseConfigs: [{ name: "r/daily" }] })] : [200, text];
+    route = only(errors("definitions/old.sqlx"));
+    await snap("b6.json");
+    route = only(errors("definitions/old.sqlx", "definitions/new.sqlx"));
+    await snap("a6.json");
+    const { code, out } = await gate("compare", file("b6.json"), file("a6.json"));
+    assert.equal(code, 1, out);
+    assert.match(out, /1 new compile error[\s\S]*new\.sqlx/);
+  });
+
+  it("cannot check a snapshot file of the wrong shape", async () => {
+    for (const text of ["[]", "null", '{"releaseConfigs": {"daily": {}}}', "", "{"]) {
+      writeFileSync(file("odd.json"), text);
+      const { code, out } = await gate("compare", file("odd.json"), file("odd.json"));
+      assert.equal(code, 2, `${text}: ${out}`);
+      assert.doesNotMatch(out, /Traceback/);
+    }
+  });
+
   it("says cannot check, not pass, when the second look fails", async () => {
     route = repoRoute(() => false);
     await snap("b3.json");

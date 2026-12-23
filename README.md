@@ -21,7 +21,7 @@ stand-in (`python3 examples/demo.py`, full output in
 $ dataform_gate.py compare before.json pre.json
 OK            daily
 BROKEN        weekly: 1 new compile error(s)
-              Duplicate action name detected: orders_summary
+              definitions/orders_summary.sqlx: Duplicate action name detected: orders_summary
 RESULT: this change broke at least one release config
 ```
 
