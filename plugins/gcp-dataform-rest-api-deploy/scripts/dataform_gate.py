@@ -261,6 +261,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "snapshot":
+            # A result left from an earlier run must not stand in for this one.
+            if os.path.exists(args.out):
+                os.remove(args.out)
             snap = snapshot(args.repo, args.workspace)
             with open(args.out, "w") as fh:
                 json.dump(snap, fh, indent=2)

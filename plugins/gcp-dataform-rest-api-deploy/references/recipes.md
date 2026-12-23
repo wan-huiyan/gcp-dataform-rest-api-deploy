@@ -3,9 +3,14 @@
 Set `GATE`, `REPO` and `WS` as in SKILL.md. Save the old file before any rename or
 delete, so that you can put it back.
 
+Run each block **as a script**, not line by line. `set -euo pipefail` stops it at
+the first failed step, so a failed write can never be followed by a delete and a
+push. `[ $? -eq 1 ]` lets a snapshot with already broken configs carry on.
+
 ## Back up a file from `main`
 
 ```bash
+set -euo pipefail
 SHA=$(python3 "$GATE" call POST "$REPO/compilationResults" --expect compilation \
   --data "{\"releaseConfig\": \"$REPO/releaseConfigs/CONFIG\"}" \
   | python3 -c "import json,sys; print(json.load(sys.stdin)['resolvedGitCommitSha'])")
@@ -20,22 +25,23 @@ Writing the new file, pushing, then removing the old one leaves `main` broken in
 between. Do both in one commit:
 
 ```bash
-python3 "$GATE" snapshot --repo "$REPO" --out before.json
+set -euo pipefail
+python3 "$GATE" snapshot --repo "$REPO" --out before.json || [ $? -eq 1 ]
 
 ENCODED=$(base64 < definitions/new.sqlx | tr -d '\n')
 python3 "$GATE" call POST "$WS:writeFile" \
   --data "{\"path\": \"definitions/new.sqlx\", \"contents\": \"$ENCODED\"}"
 python3 "$GATE" call POST "$WS:removeFile" --data '{"path": "definitions/old.sqlx"}'
 
-python3 "$GATE" snapshot --repo "$REPO" --workspace "$WS" --out pre.json
-python3 "$GATE" compare before.json pre.json &&
+python3 "$GATE" snapshot --repo "$REPO" --workspace "$WS" --out pre.json || [ $? -eq 1 ]
+python3 "$GATE" compare before.json pre.json      # stops here if the change breaks a config
 python3 "$GATE" call POST "$WS:commit" --data '{
   "author": {"name": "NAME", "emailAddress": "EMAIL"},
   "commitMessage": "atomic: rename old to new",
-  "paths": ["definitions/new.sqlx", "definitions/old.sqlx"]}' &&
+  "paths": ["definitions/new.sqlx", "definitions/old.sqlx"]}'
 python3 "$GATE" call POST "$WS:push" --data '{"remoteBranch": "main"}'
 
-python3 "$GATE" snapshot --repo "$REPO" --out after.json
+python3 "$GATE" snapshot --repo "$REPO" --out after.json || [ $? -eq 1 ]
 python3 "$GATE" compare before.json after.json
 ```
 
@@ -46,6 +52,7 @@ saved file back, remove the new one, commit both paths and push. Then run
 `snapshot` and `compare` against `before.json` again.
 
 ```bash
+set -euo pipefail
 RB="$REPO/workspaces/rollback-1"
 python3 "$GATE" call POST "$REPO/workspaces?workspaceId=rollback-1" --data '{}' --expect name
 python3 "$GATE" call POST "$RB:pull" \

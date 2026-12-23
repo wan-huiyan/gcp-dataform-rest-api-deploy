@@ -5,7 +5,7 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
-import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -177,6 +177,16 @@ describe("every release config, before and after", () => {
     assert.equal((await gate("compare", file("b3.json"), file("a3.json"))).code, 2);
   });
 
+  it("leaves no old result behind when a snapshot cannot run", async () => {
+    route = repoRoute(() => false);
+    await snap("b5.json");
+    await snap("a5.json");
+    route = () => [401, fixture("http_401_unauthenticated.json")];
+    assert.equal((await snap("a5.json")).code, 2);
+    assert.equal(existsSync(file("a5.json")), false);
+    assert.equal((await gate("compare", file("b5.json"), file("a5.json"))).code, 2);
+  });
+
   it("says cannot check when a release config has disappeared", async () => {
     route = repoRoute(() => false);
     await snap("b4.json");
@@ -232,6 +242,14 @@ describe("the documents use the checked calls", () => {
       assert.doesNotMatch(text, /get\('state',\s*'RUNNING'\)/, path);
       assert.doesNotMatch(text, /curl[^\n]*-X (POST|DELETE)/, path);
     }
+  });
+
+  it("every recipe that writes stops at the first failed step", () => {
+    const text = readFileSync(join(SKILL_DIR, "references", "recipes.md"), "utf8");
+    const blocks = [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]);
+    const writing = blocks.filter((b) => /call POST/.test(b));
+    assert.ok(writing.length >= 3);
+    for (const block of writing) assert.match(block, /^set -euo pipefail\n/, block);
   });
 
   it("version is the same everywhere", () => {

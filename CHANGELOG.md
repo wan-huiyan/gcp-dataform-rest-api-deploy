@@ -7,6 +7,8 @@
 - The workspace check now compiles with each release config's own settings.
 - Fixed: `:pull` examples sent no `author`, which the API requires.
 - Fixed: the poll loop read an error as RUNNING and never ended.
+- A failed `snapshot` leaves no earlier result behind for `compare` to read.
+- Rename and rollback recipes stop at the first failed step.
 - Retitled around the check. SKILL.md is shorter; detail moved to `references/`.
 - Fixed the clone install, which left SKILL.md nested.
 
