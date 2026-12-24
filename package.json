@@ -1,6 +1,6 @@
 {
   "name": "gcp-dataform-rest-api-deploy",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "description": "Check every Dataform release config before and after a change, and deploy .sqlx files through the REST API",
   "scripts": {

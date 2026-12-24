@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 (2026-12-24)
+- Fixed: in zsh, the default Mac shell, the documented commit, writeFile, readFile,
+  removeFile, query and rollback commands built wrong URLs, because an unbraced
+  variable before a colon lost letters. Every such variable now has braces.
+- A test runs each documented URL through zsh and bash.
+
 ## 1.5.0 (2026-12-23)
 - Fixed: the gates counted `compilationErrors` only, so an API error printed PASSED.
 - New `scripts/dataform_gate.py`: snapshot every release config, compare before and

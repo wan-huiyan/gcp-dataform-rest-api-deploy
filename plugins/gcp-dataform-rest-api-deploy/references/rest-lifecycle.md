@@ -11,20 +11,20 @@ WS="$REPO/workspaces/WORKSPACE"
 
 # 0. Once per change: create the workspace and pull main
 python3 "$GATE" call POST "$REPO/workspaces?workspaceId=WORKSPACE" --data '{}' --expect name
-python3 "$GATE" call POST "$WS:pull" \
+python3 "$GATE" call POST "${WS}:pull" \
   --data '{"remoteBranch": "main", "author": {"name": "NAME", "emailAddress": "EMAIL"}}'
 
 # 1. Write a file (contents must be base64)
 ENCODED=$(base64 < path/to/my_model.sqlx | tr -d '\n')
-python3 "$GATE" call POST "$WS:writeFile" \
+python3 "$GATE" call POST "${WS}:writeFile" \
   --data "{\"path\": \"definitions/my_model.sqlx\", \"contents\": \"$ENCODED\"}"
 
 # 2. Commit. 3. Push. Run the check in SKILL.md first.
-python3 "$GATE" call POST "$WS:commit" --data '{
+python3 "$GATE" call POST "${WS}:commit" --data '{
   "author": {"name": "NAME", "emailAddress": "EMAIL"},
   "commitMessage": "feat: add model",
   "paths": ["definitions/my_model.sqlx"]}'
-python3 "$GATE" call POST "$WS:push" --data '{"remoteBranch": "main"}'
+python3 "$GATE" call POST "${WS}:push" --data '{"remoteBranch": "main"}'
 
 # 4. Compile from a release config (exit 1 on compile errors)
 COMPILED=$(python3 "$GATE" call POST "$REPO/compilationResults" --expect compilation \
@@ -42,7 +42,7 @@ RUN=$(printf '%s' "$STARTED" | python3 -c "import json,sys; print(json.load(sys.
 
 # 6. Wait. Exit 0 succeeded, 1 failed or cancelled, 2 could not tell
 python3 "$GATE" wait "$RUN" || {
-  python3 "$GATE" call GET "$RUN:query"   # per-action state and failureReason
+  python3 "$GATE" call GET "${RUN}:query"   # per-action state and failureReason
   exit 1
 }
 ```

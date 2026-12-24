@@ -10,7 +10,7 @@
       "name": "gcp-dataform-rest-api-deploy",
       "source": "./plugins/gcp-dataform-rest-api-deploy",
       "description": "Check every Dataform release config before and after a change, and deploy .sqlx files through the REST API",
-      "version": "1.5.0"
+      "version": "1.5.1"
     }
   ]
 }
