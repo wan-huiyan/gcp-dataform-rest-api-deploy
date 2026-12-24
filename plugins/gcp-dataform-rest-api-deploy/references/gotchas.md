@@ -23,8 +23,11 @@ In the stock Cloud SDK, `gcloud dataform ...` fails with `Invalid choice: 'dataf
 also under `alpha` and `beta`. Use the REST API or the MCP server.
 
 ### 7. Shell brace trap
-`$CR:query` can be read by the shell as a modifier on `CR`, and the request goes to
-`.../compilationResults/<id>uery` (404). Always write `${CR}:query`.
+In zsh, the default Mac shell, a colon straight after an unbraced variable can start
+a modifier, and letters vanish from `:commit`, `:writeFile`, `:readFile`,
+`:removeFile`, `:query` and `:queryDirectoryContents`. With `CR` unbraced, the query
+goes to `.../compilationResults/<id>uery` (404). `:pull` and `:push` happen to
+survive. Always write braces: `${CR}:query`, `${WS}:commit`.
 
 ### 8. The method is `:pull`, not `:pullGitCommits`
 `:pullGitCommits` returns 404. Body: `{remoteBranch, author}`.
@@ -41,7 +44,7 @@ reads the workspace files and involves no git ref. You can still push to other
 branches, which is useful as a snapshot to roll back to:
 
 ```bash
-python3 "$GATE" call POST "$WS:push" --data '{"remoteBranch": "dev/my-change"}'
+python3 "$GATE" call POST "${WS}:push" --data '{"remoteBranch": "dev/my-change"}'
 ```
 
 ### 11. Resource paths, not URLs
@@ -52,7 +55,7 @@ Passing `https://...` in the `workspace` or `releaseConfig` field gives
 POST returns 404.
 
 ```bash
-python3 "$GATE" call GET "$WS:queryDirectoryContents?path=definitions"
+python3 "$GATE" call GET "${WS}:queryDirectoryContents?path=definitions"
 ```
 
 ### 13. Target names

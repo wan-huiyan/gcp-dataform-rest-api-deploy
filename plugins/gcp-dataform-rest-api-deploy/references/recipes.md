@@ -14,7 +14,7 @@ set -euo pipefail
 SHA=$(python3 "$GATE" call POST "$REPO/compilationResults" --expect compilation \
   --data "{\"releaseConfig\": \"$REPO/releaseConfigs/CONFIG\"}" \
   | python3 -c "import json,sys; print(json.load(sys.stdin)['resolvedGitCommitSha'])")
-python3 "$GATE" call GET "$REPO:readFile?commitSha=$SHA&path=definitions/old.sqlx" \
+python3 "$GATE" call GET "${REPO}:readFile?commitSha=$SHA&path=definitions/old.sqlx" \
   | python3 -c "import json,sys,base64; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)['contents']))" \
   > old.sqlx.bak
 ```
@@ -47,17 +47,17 @@ set -euo pipefail
 python3 "$GATE" snapshot --repo "$REPO" --out before.json || [ $? -eq 1 ]
 
 ENCODED=$(base64 < definitions/new.sqlx | tr -d '\n')
-python3 "$GATE" call POST "$WS:writeFile" \
+python3 "$GATE" call POST "${WS}:writeFile" \
   --data "{\"path\": \"definitions/new.sqlx\", \"contents\": \"$ENCODED\"}"
-python3 "$GATE" call POST "$WS:removeFile" --data '{"path": "definitions/old.sqlx"}'
+python3 "$GATE" call POST "${WS}:removeFile" --data '{"path": "definitions/old.sqlx"}'
 
 python3 "$GATE" snapshot --repo "$REPO" --workspace "$WS" --out pre.json || [ $? -eq 1 ]
 python3 "$GATE" compare before.json pre.json      # stops here if the change breaks a config
-python3 "$GATE" call POST "$WS:commit" --data '{
+python3 "$GATE" call POST "${WS}:commit" --data '{
   "author": {"name": "NAME", "emailAddress": "EMAIL"},
   "commitMessage": "atomic: rename old to new",
   "paths": ["definitions/new.sqlx", "definitions/old.sqlx"]}'
-python3 "$GATE" call POST "$WS:push" --data '{"remoteBranch": "main"}'
+python3 "$GATE" call POST "${WS}:push" --data '{"remoteBranch": "main"}'
 
 python3 "$GATE" snapshot --repo "$REPO" --out after.json || [ $? -eq 1 ]
 python3 "$GATE" compare before.json after.json
@@ -73,17 +73,17 @@ saved file back, remove the new one, commit both paths and push. Then run
 set -euo pipefail
 RB="$REPO/workspaces/rollback-1"
 python3 "$GATE" call POST "$REPO/workspaces?workspaceId=rollback-1" --data '{}' --expect name
-python3 "$GATE" call POST "$RB:pull" \
+python3 "$GATE" call POST "${RB}:pull" \
   --data '{"remoteBranch": "main", "author": {"name": "NAME", "emailAddress": "EMAIL"}}'
 ENCODED=$(base64 < old.sqlx.bak | tr -d '\n')
-python3 "$GATE" call POST "$RB:writeFile" \
+python3 "$GATE" call POST "${RB}:writeFile" \
   --data "{\"path\": \"definitions/old.sqlx\", \"contents\": \"$ENCODED\"}"
-python3 "$GATE" call POST "$RB:removeFile" --data '{"path": "definitions/new.sqlx"}'
-python3 "$GATE" call POST "$RB:commit" --data '{
+python3 "$GATE" call POST "${RB}:removeFile" --data '{"path": "definitions/new.sqlx"}'
+python3 "$GATE" call POST "${RB}:commit" --data '{
   "author": {"name": "NAME", "emailAddress": "EMAIL"},
   "commitMessage": "rollback: restore old",
   "paths": ["definitions/old.sqlx", "definitions/new.sqlx"]}'
-python3 "$GATE" call POST "$RB:push" --data '{"remoteBranch": "main"}'
+python3 "$GATE" call POST "${RB}:push" --data '{"remoteBranch": "main"}'
 ```
 
 ## Fixing a drift-check issue between GitHub and Dataform
@@ -96,7 +96,7 @@ after the report.
 Read the surprise file at the commit named in the report:
 
 ```bash
-python3 "$GATE" call GET "$REPO:readFile?commitSha=SHA_FROM_REPORT&path=definitions/SURPRISE.sqlx"
+python3 "$GATE" call GET "${REPO}:readFile?commitSha=SHA_FROM_REPORT&path=definitions/SURPRISE.sqlx"
 ```
 
 | Result | Meaning |

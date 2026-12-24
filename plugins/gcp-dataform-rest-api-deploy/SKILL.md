@@ -11,8 +11,8 @@ description: |
   resolving a drift-check issue between GitHub and Dataform. Works beside Google's
   Dataform MCP server: let it write and push, and run the check around it.
 author: Claude Code
-version: 1.5.0
-date: 2026-12-23
+version: 1.5.1
+date: 2026-12-24
 ---
 
 # Check every release config before and after a Dataform change
@@ -64,11 +64,11 @@ Do not push unless `compare` exits 0.
 **4. Commit and push**, checking both responses:
 
 ```bash
-python3 "$GATE" call POST "$WS:commit" --data '{
+python3 "$GATE" call POST "${WS}:commit" --data '{
   "author": {"name": "NAME", "emailAddress": "EMAIL"},
   "commitMessage": "feat: add model",
   "paths": ["definitions/my_model.sqlx"]}' &&
-python3 "$GATE" call POST "$WS:push" --data '{"remoteBranch": "main"}'
+python3 "$GATE" call POST "${WS}:push" --data '{"remoteBranch": "main"}'
 ```
 
 **5. After you push**, compile every release config again and compare:
@@ -97,7 +97,7 @@ result name.
 
 ## Rules that bite
 
-1. `:writeFile`, `:commit`, `:push`, `:pull` are part of the URL path. In a shell, write `${WS}:push` with braces.
+1. `:writeFile`, `:commit`, `:push`, `:pull` are part of the URL path. In a shell, write `${WS}:commit` with braces: without them zsh, the default Mac shell, drops letters.
 2. `writeFile` needs `contents` in base64.
 3. `commit` takes `paths`, not `fileOperations`. `commit` and `pull` need an `author`.
 4. Success for `writeFile`, `commit`, `push` is `{}`. A zero-byte body is not.
