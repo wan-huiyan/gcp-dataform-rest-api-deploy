@@ -13,25 +13,40 @@ can write, commit, push, compile and invoke; run this check around it.
 
 ## The check
 
-A made-up repository with release configs `daily` and `weekly`, served by a local
-stand-in (`python3 examples/demo.py`, full output in
-[examples/demo-output.txt](examples/demo-output.txt)):
+**Run against a local stand-in, not Google Cloud:** in a made-up repository with release configs `daily`
+and `weekly`, a plain write, commit and push all succeed and `weekly` stops compiling; the same change
+run through the check is stopped before the push. The stand-in is scripted to fail `weekly` once the new
+file is there. It compiles nothing.
+
+Shortened:
 
 ```text
+== 1. Plain deploy
+POST workspaces/my-change:push -> 200 {}
+$ dataform_gate.py snapshot --out now.json
+PASS         daily
+FAIL         weekly
+
+== 2. The same change, with the check
 $ dataform_gate.py compare before.json pre.json
 OK            daily
 BROKEN        weekly: 1 new compile error(s)
-              definitions/orders_summary.sqlx: Duplicate action name detected: orders_summary
 RESULT: this change broke at least one release config
+compare did not exit 0, so nothing is committed or pushed.
 ```
 
-A failed call is never a pass. An error response, an empty body or a compile
-response with no result name exits 2, "could not check". Versions before 1.5.0 of
-this skill counted zero errors in an HTTP 401 body and printed PASSED.
+A failed call is never a pass. An error response, an empty body or a compile response with no result
+name exits 2, "could not check". The third part of the demo answers every compile request with HTTP 403:
+the check exits 2 and nothing is pushed. Versions before 1.5.0 of this skill counted zero errors in an
+HTTP 401 or 403 body and printed PASSED.
 
-**Tested** on saved responses against a local stand-in (`npm test`). The HTTP 401
-response is a real one; the others are written from Google's public API
-description. It has **not** been run against a live Dataform repository.
+Run it with `python3 examples/demo.py`. Full output:
+[examples/demo-output.txt](examples/demo-output.txt). The script stops a push only because it, like
+the skill's steps, pushes on exit 0 and nothing else; the check does not block anything by itself.
+
+**Tested** on saved responses against a local stand-in (`npm test`). The HTTP 401 response is a real
+one; the others, the 403 included, are written from Google's public API description. It has **not**
+been run against a live Dataform repository.
 
 ## Install
 
