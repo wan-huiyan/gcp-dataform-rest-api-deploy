@@ -1,7 +1,25 @@
+== 1. Plain deploy: write, commit, push, no check
+
+POST workspaces/my-change:writeFile -> 200 {}
+POST workspaces/my-change:commit -> 200 {}
+POST workspaces/my-change:push -> 200 {}
+
+Every call succeeded. Compiling the release configs afterwards:
+
+$ dataform_gate.py snapshot --out now.json
+PASS         daily
+FAIL         weekly
+             definitions/orders_summary.sqlx: Duplicate action name detected: orders_summary
+(exit 1)
+
+== 2. The same change, with the check
+
 $ dataform_gate.py snapshot --out before.json
 PASS         daily
 PASS         weekly
 (exit 0)
+
+POST workspaces/my-change:writeFile -> 200 {}
 
 $ dataform_gate.py snapshot --workspace WS --out pre.json
 PASS         daily
@@ -16,5 +34,25 @@ BROKEN        weekly: 1 new compile error(s)
 RESULT: this change broke at least one release config
 (exit 1)
 
-The check this repository shipped before 1.5.0, given a saved HTTP 401 response:
+compare did not exit 0, so nothing is committed or pushed.
+Pushes the stand-in received: 0
+
+$ dataform_gate.py snapshot --out after.json
+PASS         daily
+PASS         weekly
+(exit 0)
+
+== 3. The caller may not compile: every compile request gets HTTP 403
+
+The check this repository shipped before 1.5.0, given that response:
   compile errors counted: 0  -> it printed PASSED
+
+$ dataform_gate.py snapshot --out before.json
+CANNOT CHECK daily
+             HTTP 403 PERMISSION_DENIED: Permission 'dataform.compilationResults.create' denied on resource (or it may not exist).
+CANNOT CHECK weekly
+             HTTP 403 PERMISSION_DENIED: Permission 'dataform.compilationResults.create' denied on resource (or it may not exist).
+(exit 2)
+
+The check could not run, so nothing is written, committed or pushed.
+Pushes the stand-in received: 0
