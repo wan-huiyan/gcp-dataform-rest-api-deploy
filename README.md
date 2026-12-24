@@ -18,6 +18,8 @@ and `weekly`, a plain write, commit and push all succeed and `weekly` stops comp
 run through the check is stopped before the push. The stand-in is scripted to fail `weekly` once the new
 file is there. It compiles nothing.
 
+Shortened:
+
 ```text
 == 1. Plain deploy
 POST workspaces/my-change:push -> 200 {}
